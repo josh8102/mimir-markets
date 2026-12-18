@@ -347,24 +347,26 @@ Every environment variable read directly or indirectly by `agents/oracle/index.t
 | `GROQ_API_KEY` | *(optional)* | Groq API key used as fallback LLM provider. |
 | `GROQ_API_KEYS` | *(optional)* | Comma-separated Groq API keys for rotation. |
 | `OPENROUTER_API_KEY` | *(optional)* | OpenRouter API key used as fallback LLM provider. |
-| `ORACLE_POLL_INTERVAL_MS` | `60000` | Worker poll cadence in milliseconds (default 60 seconds). |
-| `ORACLE_LLM_THROTTLE_MS` | `8000` | Minimum milliseconds between consecutive LLM calls to respect free-tier RPM limits. |
-| `ORACLE_SETTLEMENT_DELAY_MS` | `900000` | Cooldown in milliseconds between successive claim settlements in the same poll (default 15 minutes). |
+| `ORACLE_POLL_INTERVAL_MS` | `60000` | Worker poll cadence in milliseconds (integer ≥ 1, default 60 seconds). |
+| `ORACLE_LLM_THROTTLE_MS` | `8000` | Minimum milliseconds between consecutive LLM calls to respect free-tier RPM limits (integer ≥ 0). |
+| `ORACLE_SETTLEMENT_DELAY_MS` | `900000` | Cooldown in milliseconds between successive claim settlements in the same poll (integer ≥ 0, default 15 minutes). |
 | `AUTO_CHALLENGE` | `0` | Enable oracle auto-challenger role (`1` to enable, default off). |
-| `CHALLENGE_STAKE_USDC` | `2` | Base stake in USDC for auto-challenging mispriced open claims. |
+| `CHALLENGE_STAKE_USDC` | `2` | Base stake in USDC for auto-challenging mispriced open claims (finite number ≥ 0). |
 | `CHALLENGE_CONFIDENCE` | `80` | Minimum confidence score (0–100) required for the oracle to challenge a claim. |
 | `PAY_EVIDENCE` | `1` | Enable x402 paid evidence fetching (`0` to disable). |
-| `EVIDENCE_POOL_BPS` | `50` | Basis points of claim pot allocated to evidence budget (50 bps = 0.5%). |
-| `EVIDENCE_MIN_USDC` | `0.001` | Minimum floor budget in USDC for paid evidence fetching. |
-| `EVIDENCE_MAX_USDC` | `0.05` | Maximum ceiling budget in USDC for paid evidence fetching. |
+| `EVIDENCE_POOL_BPS` | `50` | Basis points of claim pot allocated to evidence budget (integer 0–10000; 50 bps = 0.5%). |
+| `EVIDENCE_MIN_USDC` | `0.001` | Minimum floor budget in USDC for paid evidence fetching (≥ 0; must not exceed `EVIDENCE_MAX_USDC`). |
+| `EVIDENCE_MAX_USDC` | `0.05` | Maximum ceiling budget in USDC for paid evidence fetching (≥ 0; must be ≥ `EVIDENCE_MIN_USDC`). |
 | `SPORTS_SETTLE_GRACE_HOURS` | `12` | Maximum grace period in hours past deadline to wait for sports match finality before settling. |
 | `COUNCIL_SETTLEMENT` | `0` | Enable council-as-jury consensus settlement (`1` to enable, default off). |
 | `MIMIR_BASE_URL` | `http://localhost:3000` | Base URL of Mimir API used by the oracle to buy council votes over x402. |
 | `COUNCIL_QUORUM` | `3` | Minimum decisive votes required for council consensus before falling back to solo verdict. |
-| `COUNCIL_VOTE_CAP_USDC` | `0.005` | Maximum price in USDC the oracle will pay for a single council persona vote. |
+| `COUNCIL_VOTE_CAP_USDC` | `0.005` | Maximum price in USDC the oracle will pay for a single council persona vote (finite number ≥ 0). |
 | `COUNCIL_SELF_RESOLVING` | `0` | Enable sequential self-resolving jury mechanism (`1` to enable; requires `COUNCIL_SETTLEMENT=1`). |
-| `COUNCIL_ALPHA` | `0.25` | Termination probability $\alpha$ per vote after reaching quorum in self-resolving mode. |
+| `COUNCIL_ALPHA` | `0.25` | Termination probability $\alpha$ per vote after reaching quorum in self-resolving mode (0–1). |
 | `COUNCIL_BONUS_USDC` | `0.01` | Total USDC bonus pool allocated to positive cross-entropy scoring jurors (max 1 USDC safety limit). |
+| `ORACLE_CLAIM_MAX_ATTEMPTS` | `3` | Maximum evidence/evaluation attempts per unresolved claim before parking (integer ≥ 1). |
+| `ORACLE_CLAIM_RETRY_BACKOFF_MS` | `0` | Retry backoff in milliseconds between failed claim evidence attempts (integer ≥ 0). |
 | `MIMIR_PAUSE_ORACLE_SETTLEMENT` | `0` | Incident kill switch: pauses oracle settlement when set to `1`. |
 | `MIMIR_PAUSE_ALL` | `0` | Global incident kill switch: pauses all operational write capabilities when set to `1`. |
 | `ORACLE_SETTLEMENT_TX_MAX_ATTEMPTS` | `3` | Maximum transaction submission attempts for dependency/RPC failures (clamped between 1 and 5). |

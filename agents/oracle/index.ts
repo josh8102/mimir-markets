@@ -139,27 +139,27 @@ import { applyFetcherTrust, tierVerdict } from "../../lib/oracle/confidence-tier
 import { evaluateClaim as evaluateClaimPure, type EvaluateClaimDeps } from "./evaluate";
 import { RiskManager } from "../../lib/oracle-risk";
 import { isSportsEventFinal, revisionChanged, type ReviewedClaimRevision } from "./sports-finality";
+import { loadOracleWorkerConfig } from "./config";
 
 // ── Config ────────────────────────────────────────────────────────────────────
-const POLL_INTERVAL_MS      = Number(process.env.ORACLE_POLL_INTERVAL_MS ?? "60000");
+const ORACLE_CONFIG         = loadOracleWorkerConfig(process.env);
+const POLL_INTERVAL_MS      = ORACLE_CONFIG.pollIntervalMs;
 // ± around each cycle; unset = 10% of the interval, 0 = fixed scheduling.
 const POLL_JITTER_MS        = resolvePollJitterMs(POLL_INTERVAL_MS, process.env.ORACLE_POLL_JITTER_MS);
 const MAX_CONTENT_CHARS     = 8_000;
 const CONTRACT_ID           = requireMarketContractId();
 const AUTO_CHALLENGE        = process.env.AUTO_CHALLENGE === "1";
-const CHALLENGE_STAKE_USDC = Number(
-  process.env.CHALLENGE_STAKE_USDC ?? "2"
-);
-const CHALLENGE_CONFIDENCE  = Number(process.env.CHALLENGE_CONFIDENCE ?? "80");
-const LLM_THROTTLE_MS       = Number(process.env.ORACLE_LLM_THROTTLE_MS ?? "8000");
+const CHALLENGE_STAKE_USDC  = ORACLE_CONFIG.challengeStakeUsdc;
+const CHALLENGE_CONFIDENCE  = ORACLE_CONFIG.challengeConfidence;
+const LLM_THROTTLE_MS       = ORACLE_CONFIG.llmThrottleMs;
 
 // HTTP 402 paid-evidence config. The oracle becomes a PAYING agent: when a
 // resolution source answers 402, it buys the data with a sub-cent USDC
 // nanopayment — only up to a budget tied to what's actually at stake.
 const PAY_EVIDENCE        = process.env.PAY_EVIDENCE !== "0"; // on by default
-const EVIDENCE_POOL_BPS   = Number(process.env.EVIDENCE_POOL_BPS ?? "50");   // 0.5% of pot
-const EVIDENCE_MAX_USDC   = Number(process.env.EVIDENCE_MAX_USDC ?? "0.05"); // hard ceiling
-const EVIDENCE_MIN_USDC   = Number(process.env.EVIDENCE_MIN_USDC ?? "0.001");// floor (still pay tiny sources)
+const EVIDENCE_POOL_BPS   = ORACLE_CONFIG.evidencePoolBps;    // 0.5% of pot
+const EVIDENCE_MAX_USDC   = ORACLE_CONFIG.evidenceMaxUsdc;    // hard ceiling
+const EVIDENCE_MIN_USDC   = ORACLE_CONFIG.evidenceMinUsdc;    // floor (still pay tiny sources)
 
 // Council-as-jury settlement. When on, the oracle buys each eligible persona's
 // verdict via x402 USDC payment (into the persona's wallet) and settles by
@@ -168,16 +168,16 @@ const EVIDENCE_MIN_USDC   = Number(process.env.EVIDENCE_MIN_USDC ?? "0.001");// 
 const COUNCIL_SETTLEMENT  = process.env.COUNCIL_SETTLEMENT === "1";
 const COUNCIL_BASE_URL    = process.env.MIMIR_BASE_URL ?? "http://localhost:3000";
 const COUNCIL_QUORUM      = normalizeQuorum(process.env.COUNCIL_QUORUM ?? "3");
-const COUNCIL_VOTE_CAP    = Number(process.env.COUNCIL_VOTE_CAP_USDC ?? "0.005");
+const COUNCIL_VOTE_CAP    = ORACLE_CONFIG.councilVoteCapUsdc;
 
 // Self-resolving jury (arXiv:2306.04305): jurors vote sequentially in random
 // order seeing prior reports, the market stops with probability ALPHA per vote
 // once quorum is met, and positive cross-entropy scorers (judged against the
 // oracle's terminal, history-informed assessment) split a bonus pool.
 const COUNCIL_SELF_RESOLVING = COUNCIL_SETTLEMENT && process.env.COUNCIL_SELF_RESOLVING === "1";
-const COUNCIL_ALPHA          = Number(process.env.COUNCIL_ALPHA ?? "0.25");
+const COUNCIL_ALPHA          = ORACLE_CONFIG.councilAlpha;
 const COUNCIL_BONUS_ATOMIC   = parseCouncilBonusPool(process.env.COUNCIL_BONUS_USDC ?? "0.01");
-const SETTLEMENT_DELAY_MS = Number(process.env.ORACLE_SETTLEMENT_DELAY_MS ?? "900000");
+const SETTLEMENT_DELAY_MS    = ORACLE_CONFIG.settlementDelayMs;
 const SETTLEMENT_RETRY_CONFIG_RESULT = loadSettlementRetryConfig();
 const SETTLEMENT_RETRY_CONFIG: SettlementRetryConfig = SETTLEMENT_RETRY_CONFIG_RESULT.config;
 
@@ -186,8 +186,8 @@ const SETTLEMENT_RETRY_CONFIG: SettlementRetryConfig = SETTLEMENT_RETRY_CONFIG_R
 // once exhausted, the claim is parked so one failing claim cannot monopolize a
 // worker cycle. Transaction reconciliation is a separate concern and is not
 // governed by this budget (see submitSettlementWithRetry).
-const CLAIM_MAX_ATTEMPTS = Math.max(1, Number(process.env.ORACLE_CLAIM_MAX_ATTEMPTS ?? "3"));
-const CLAIM_RETRY_BACKOFF_MS = Math.max(0, Number(process.env.ORACLE_CLAIM_RETRY_BACKOFF_MS ?? "0"));
+const CLAIM_MAX_ATTEMPTS     = ORACLE_CONFIG.claimMaxAttempts;
+const CLAIM_RETRY_BACKOFF_MS = ORACLE_CONFIG.claimRetryBackoffMs;
 
 // Free-tier Gemini is 5 RPM on new accounts and the oracle has no other rate
 // limiter — every claim in a poll fires an LLM call back-to-back.
